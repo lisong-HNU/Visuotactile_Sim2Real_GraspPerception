@@ -1,0 +1,24 @@
+
+seed: 3407                use_gpu: true
+num_workers: 0
+batch_size: 64            save_dir: runs
+implementation: reconstruction
+
+data:
+  root: data
+  train_manifest: data/train.jsonl
+  val_manifest: data/val.jsonl
+  test_manifest: data/test.jsonl
+  group_key: object_id         image_size: 224
+  frames: 8
+  frame_interval: 0         
+  crop: center_square         mean: [0.485, 0.456, 0.406]
+  std: [0.229, 0.224, 0.225]
+
+model:
+  variant: proposed           patch_size: 18
+  embed_dim: 96                heads: 4                    depth: 2                   dropout: 0.1
+  retention_ratio: 0.5
+  fusion_dim: 512
+  temporal_window: 8           patch_boundary: pad          
+

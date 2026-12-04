@@ -1,0 +1,20 @@
+# Documentation of new defaults. The diffusion CLI takes explicit arguments;
+# this file is a parameter record, not automatically read by the CLI.
+diffusion:
+  steps: 1000
+  beta_start: 0.0001
+  beta_end: 0.02
+  width: 32
+  image_size: 128
+  batch_size: 16
+  epochs: 20
+  learning_rate: 0.0002
+  seed: 3407
+  partial_steps: 100 # illustrative; choose on development only
+randomization:
+  lateral_friction: [0.2, 0.8] # reported manuscript range
+  force_multiplier: [0.95, 1.05] # new choice
+  brightness: [0.85, 1.15]
+  contrast: [0.85, 1.15]
+  rgb_gain: [0.9, 1.1]
+  noise_std: [0.0, 0.015]
