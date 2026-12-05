@@ -2,15 +2,6 @@
 
 This repository provides a research implementation accompanying the manuscript **Spatio-Temporal Visual-Tactile Cross-Modal Fusion and Sim-to-Real Transfer Learning for Robotic Grasp State Perception**.
 
-## Overview
-
-The framework integrates synchronized visual and tactile sequences for post-contact grasp-state classification. It combines:
-
-- Spatial and temporal attention for visual-tactile feature extraction.
-- Token reorganization and modality-gated cross-modal fusion.
-- Visual domain randomization and diffusion-based tactile domain adaptation for Sim-to-Real transfer.
-- Nested random modality masking for robustness evaluation.
-
 ## Repository Structure
 
 ```text
@@ -36,39 +27,37 @@ Visuotactile_Sim2Real_GraspPerception/
 
 ## Datasets
 
-The data resources are organized into two categories: slip detection and grasp-state perception.
-
 ### 1. Slip Detection Dataset
 
-This external benchmark originates from [Slip Detection with Combined Tactile and Vision Information](https://arxiv.org/abs/1802.10153). Data access information is maintained by the [GTLIDAR/DeformableObjectsGrasping](https://github.com/GTLIDAR/DeformableObjectsGrasping) project.
+This external benchmark originates from [Slip Detection with Combined Tactile and Vision Information](https://arxiv.org/abs/1802.10153). Data access information is maintained by the [https://github.com/wkoa/slip_detection](https://github.com/GTLIDAR/DeformableObjectsGrasping) project.
 
-The dataset comprises synchronized GelSight tactile images and RealSense camera frames of robotic interactions with 89 everyday objects. Observations are annotated for slip or non-slip classification. The GTLIDAR project reports five random training, validation, and test partitions.
+The dataset comprises synchronized GelSight tactile images and RealSense camera frames of robotic interactions with 89 everyday objects. Observations are annotated for slip or non-slip classification. The  project reports five random training, validation, and test partitions.
 
 - Full dataset (legacy link): ~~https://drive.google.com/file/d/1_iTPxl8TENznXVh-82I26kW9qXrsNsv-/view~~
 - [Sample subset (Google Drive)](https://drive.google.com/file/d/1NPcZYStp2pLPyeWLwv3-jbltz04RUuSp/view?usp=drive_link)
 
-According to the dataset provider, only a small subset is maintained; it is insufficient for training a complete model from scratch.
+### 2. XELA Grasping Dataset
 
-### 2. Grasping Dataset
+The XELA Grasping Dataset, originates from Grasp State Assessment of Deformable Objects Using Visual-Tactile Fusion Perception. The dataset and reference implementation are provided by the Grasping-state-assessment project.
 
-The accompanying manuscript describes simulated and real-world visual-tactile grasping experiments.
+The XELA Grasping Dataset was introduced by Cui et al.(ICRA 2020) for visual-tactile grasp state assessment of deformable objects. The dataset contains visual observations and tactile measurements acquired using a robotic grasping platform equipped with a XELA
+tactile sensor.
 
-- **Simulation:** Synchronized visual and tactile observations of objects drawn from the YCB and BigBird collections, with grasp-outcome labels derived from simulated lifting trials.
-- **Real world:** Visual-tactile sequences acquired using a UR5 arm, Robotiq 2F-85 gripper, RealSense D455 camera, and GelSight Mini sensor, for grasp-state assessment and Sim-to-Real evaluation.
+- [Dataset (Google Drive)](https://drive.google.com/drive/folders/1ialG2_z73bw0xYB7KpoNe-kmfED-G1p3?usp=sharing)
 
-No download location for the study-specific grasping dataset is provided in this release documentation.
+### 3. Simulation Grasping Dataset 
 
-### Data Format
+The simulation dataset is generated using the TACTO-Robot framework introduced in TACTO: A Fast, Flexible and Open-source Simulator for High-Resolution Vision-based Tactile Sensors.
 
-The reconstruction uses JSON Lines (`.jsonl`) manifests. Each record contains `sample_id`, `object_id`, `trial_id`, `label`, `visual`, and `tactile` fields. The visual and tactile frame lists must be temporally aligned and have equal lengths.
+TACTO-Robot integrates GelSight tactile rendering with physics-based robotic simulation in PyBullet, enabling the generation of synthetic tactile observations through contact modeling and optical simulation.
 
-Example record (illustrative paths):
+The simulation environment consists of a UR5e robotic arm, a parallel-jaw gripper, virtual GelSight tactile sensing, and external visual observations. The visual-tactile data collection pipeline extends the original tactile simulation framework by recording rendered RGB observations together with synthetic GelSight tactile images during robotic grasping.
 
-```json
-{"sample_id":"s001","object_id":"obj01","trial_id":"trial001","label":1,"visual":["visual/000.jpg","visual/001.jpg"],"tactile":["tactile/000.jpg","tactile/001.jpg"]}
-```
+Each grasping trial follows a sequence of initialization, object approaching, grasp execution, tactile observation, lifting and shaking, and grasp outcome evaluation.By varying object geometries, grasping configurations, and gripping forces, the simulation environment generates diverse visual-tactile observations for binary grasp-state classification:
 
-Labels: `0` = slip / unstable grasp; `1` = stable grasp. Dataset roots and split manifests are specified in `config.yaml`.
+The resulting synthetic visual-tactile data serve as the source-domain training data for learning multimodal grasp representations and investigating simulation-to-reality transfer.
+
+
 
 ## Installation
 
@@ -86,8 +75,6 @@ Set the dataset paths and experiment parameters in `config.yaml`.
 python main.py --config config.yaml --variant proposed
 ```
 
-Supported model variants include `proposed`, `wo_mg`, `df`, `visual`, `tactile`, `patch_only`, `patch_sa`, and `patch_ta`.
-
 ## Evaluation
 
 Evaluate a trained model using its corresponding configuration and checkpoint:
@@ -97,16 +84,6 @@ python evaluate.py --config config.yaml --checkpoint path/to/best.pt --output ou
 ```
 
 The evaluation reports accuracy, recall, and F1-score.
-
-### Modality Masking (Table 6 Protocol)
-
-```bash
-python evaluate_masking.py --config config.yaml --checkpoint path/to/best.pt --output outputs/masking
-```
-
-The evaluator applies nested random token masking at 0%, 25%, 50%, 75%, and 100% independently to the visual (Mask-V) or tactile (Mask-T) modality, while preserving the complementary modality. All masking levels share the same token-validity mechanism and fixed checkpoint.
-
-Outputs include `summary.csv`, `per_seed.csv`, `predictions.csv`, `mask_audit.csv`, `paired_100_minus_75.csv`, and `provenance.json`.
 
 ## Sim-to-Real Transfer
 
@@ -118,11 +95,7 @@ The transfer pipeline combines visual appearance and physical domain randomizati
 python -m unittest discover -s tests -v
 ```
 
-## Reproducibility
-
-This release is based on the manuscript's reconstructed implementation and includes the revised masking evaluation protocol. It is not the original historical source tree; exact reproduction of reported results requires the corresponding datasets, configurations, and trained checkpoints.
-
-## Citation and Acknowledgements
+## ## Citation and Acknowledgements
 
 If you use this implementation, please cite the accompanying manuscript:
 

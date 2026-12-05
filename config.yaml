@@ -1,24 +1,54 @@
-
-seed: 3407                use_gpu: true
+# Reference reconstruction, NOT the original experiment configuration.
+# Paths are relative to this YAML file. Confirm against original logs before release.
+seed: 3407                 # chosen reproducibility default; not reported in paper
+use_gpu: true
 num_workers: 0
-batch_size: 64            save_dir: runs
+batch_size: 64             # Section 4.2; reduce if GPU memory is insufficient
+save_dir: runs
 implementation: reconstruction
+# original_factory: my_original_adapter:build_model  # optional author-supplied factory
 
 data:
   root: data
   train_manifest: data/train.jsonl
   val_manifest: data/val.jsonl
   test_manifest: data/test.jsonl
-  group_key: object_id         image_size: 224
+  group_key: object_id       # conservative object-disjoint protocol; verify original split
+  image_size: 224
   frames: 8
-  frame_interval: 0         
-  crop: center_square         mean: [0.485, 0.456, 0.406]
+  frame_interval: 0         # zero skipped frames, i.e. consecutive frames
+  # Manuscript states cropping + resizing, but does not specify crop coordinates or normalization.
+  crop: center_square        # reconstruction choice; change to match original preprocessing
+  mean: [0.485, 0.456, 0.406]
   std: [0.229, 0.224, 0.225]
 
 model:
-  variant: proposed           patch_size: 18
-  embed_dim: 96                heads: 4                    depth: 2                   dropout: 0.1
+  variant: proposed          # proposed | df | wo_mg | visual | tactile | patch_only | patch_sa | patch_ta
+  patch_size: 18
+  embed_dim: 96              # not specified in manuscript; reconstruction choice
+  heads: 4                   # not specified
+  depth: 2                   # not specified
+  dropout: 0.1
   retention_ratio: 0.5
   fusion_dim: 512
-  temporal_window: 8           patch_boundary: pad          
+  temporal_window: 8         # interpreted as temporal attention window, not confirmed
+  patch_boundary: pad        # 224 not divisible by 18; right/bottom padding is a new choice
+  # Pure patch projection reconstruction; not the unprovided ImageNet CNN implementation.
 
+train:
+  # Section 4.2 mentions a 3-epoch frozen-CNN stage and a 5-epoch fine-tuning stage;
+  # Table 1 labels training duration as 300 epochs. Verify original schedule.
+  # This runnable reference uses a two-stage 3+5 schedule; freezes patch projection, not a CNN.
+  stages:
+    - {epochs: 3, lr: 0.001, freeze_encoder: true}
+    - {epochs: 5, lr: 0.0001, freeze_encoder: false}
+  weight_decay: 0.0
+  selection_metric: accuracy
+  positive_label: 1          # stable; paper does not specify recall averaging; verify below
+  recall_average: binary     # binary | macro; explicit reconstruction convention
+
+masking:
+  ratios: [0.0, 0.25, 0.5, 0.75, 1.0]
+  seeds: [3407, 42, 2025] # new explicit masking seeds, not original values
+  # Nested masks over all spatiotemporal patch tokens; True = retained.
+  protocol: nested_token_exclusion_v1
